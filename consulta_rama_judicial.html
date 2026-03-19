@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Consulta Rama Judicial</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap");
+      :root {
+        --bg: #0d0f14;
+        --surface: #141720;
+        --border: #252a38;
+        --accent: #3b82f6;
+        --accent2: #10b981;
+        --warn: #f59e0b;
+        --danger: #ef4444;
+        --text: #e2e8f0;
+        --muted: #64748b;
+        --mono: "IBM Plex Mono", monospace;
+        --sans: "IBM Plex Sans", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        min-height: 100vh;
+        padding: 2rem;
+      }
+      header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 1.5rem;
+        margin-bottom: 2rem;
+        display: flex;
+        align-items: flex-end;
+        gap: 1rem;
+      }
+      .logo {
+        width: 40px;
+        height: 40px;
+        background: var(--accent);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 18px;
+        color: white;
+        flex-shrink: 0;
+      }
+      h1 {
+        font-size: 1.4rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      h1 span {
+        color: var(--muted);
+        font-weight: 300;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 1.5rem;
+        align-items: start;
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.5rem;
+      }
+      .panel h2 {
+        font-size: 0.75rem;
+        font-family: var(--mono);
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 1.2rem;
+      }
+      .field {
+        margin-bottom: 1rem;
+      }
+      label {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-bottom: 0.4rem;
+        font-family: var(--mono);
+      }
+      select {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 0.85rem;
+        padding: 0.6rem 0.8rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      select:focus {
+        border-color: var(--accent);
+      }
+      .radio-group {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+      }
+      .radio-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 0.45rem 0.8rem;
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-family: var(--mono);
+        transition: all 0.15s;
+        user-select: none;
+      }
+      .radio-btn input {
+        display: none;
+      }
+      .radio-btn.active {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(59, 130, 246, 0.08);
+      }
+      textarea {
+        width: 100%;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+        padding: 0.7rem;
+        resize: vertical;
+        min-height: 130px;
+        outline: none;
+        line-height: 1.6;
+        transition: border-color 0.2s;
+      }
+      textarea:focus {
+        border-color: var(--accent);
+      }
+      textarea::placeholder {
+        color: var(--muted);
+      }
+      .hint {
+        font-size: 0.72rem;
+        color: var(--muted);
+        margin-top: 0.4rem;
+        font-family: var(--mono);
+      }
+      .btn {
+        width: 100%;
+        padding: 0.75rem;
+        border-radius: 8px;
+        border: none;
+        font-family: var(--mono);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-top: 0.5rem;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: white;
+      }
+      .btn-primary:hover {
+        background: #2563eb;
+      }
+      .btn-primary:disabled {
+        background: var(--border);
+        color: var(--muted);
+        cursor: not-allowed;
+      }
+      .btn-success {
+        background: var(--accent2);
+        color: white;
+        display: none;
+        margin-top: 0.5rem;
+      }
+      .btn-success:hover {
+        background: #059669;
+      }
+      .btn-danger {
+        background: transparent;
+        color: var(--danger);
+        border: 1px solid var(--danger);
+        display: none;
+        margin-top: 0.5rem;
+      }
+      .btn-danger:hover {
+        background: rgba(239, 68, 68, 0.1);
+      }
+      .progress-wrap {
+        margin-top: 1rem;
+        display: none;
+      }
+      .progress-bar-bg {
+        height: 4px;
+        background: var(--border);
+        border-radius: 99px;
+        overflow: hidden;
+        margin-bottom: 0.5rem;
+      }
+      .progress-bar {
+        height: 100%;
+        background: var(--accent);
+        border-radius: 99px;
+        transition: width 0.3s;
+        width: 0%;
+      }
+      .progress-text {
+        font-size: 0.75rem;
+        font-family: var(--mono);
+        color: var(--muted);
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.8rem 1rem;
+      }
+      .stat-val {
+        font-size: 1.5rem;
+        font-family: var(--mono);
+        font-weight: 600;
+      }
+      .stat-lbl {
+        font-size: 0.7rem;
+        color: var(--muted);
+        font-family: var(--mono);
+        margin-top: 0.15rem;
+      }
+      .stat-val.blue {
+        color: var(--accent);
+      }
+      .stat-val.green {
+        color: var(--accent2);
+      }
+      .stat-val.red {
+        color: var(--danger);
+      }
+      .stat-val.yellow {
+        color: var(--warn);
+      }
+      .table-wrap {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .table-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.2rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .table-header h2 {
+        font-size: 0.75rem;
+        font-family: var(--mono);
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .tbl-scroll {
+        overflow-x: auto;
+        max-height: 520px;
+        overflow-y: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+      }
+      thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      th {
+        background: #1a1f2e;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.7rem 0.9rem;
+        text-align: left;
+        white-space: nowrap;
+        border-bottom: 1px solid var(--border);
+      }
+      td {
+        padding: 0.65rem 0.9rem;
+        border-bottom: 1px solid rgba(37, 42, 56, 0.6);
+        vertical-align: top;
+        max-width: 300px;
+        word-break: break-word;
+      }
+      tr:hover td {
+        background: rgba(59, 130, 246, 0.04);
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 0.65rem;
+        font-family: var(--mono);
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        font-weight: 600;
+      }
+      .badge-green {
+        background: rgba(16, 185, 129, 0.15);
+        color: var(--accent2);
+      }
+      .badge-red {
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--danger);
+      }
+      .badge-blue {
+        background: rgba(59, 130, 246, 0.15);
+        color: var(--accent);
+      }
+      .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+      }
+      .empty-state .icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.8rem;
+        opacity: 0.3;
+      }
+      .log-wrap {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.8rem;
+        max-height: 120px;
+        overflow-y: auto;
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        margin-top: 1rem;
+        display: none;
+      }
+      .log-entry {
+        padding: 0.15rem 0;
+      }
+      .log-ok {
+        color: var(--accent2);
+      }
+      .log-err {
+        color: var(--danger);
+      }
+      .log-info {
+        color: var(--muted);
+      }
+      .chip {
+        display: inline-block;
+        font-size: 0.65rem;
+        font-family: var(--mono);
+        background: rgba(59, 130, 246, 0.1);
+        color: var(--accent);
+        border: 1px solid rgba(59, 130, 246, 0.2);
+        border-radius: 4px;
+        padding: 0.1rem 0.4rem;
+        margin-right: 0.25rem;
+      }
+      /* Paginador */
+      .paginador {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        padding: 0.9rem 1rem;
+        border-top: 1px solid var(--border);
+        font-family: var(--mono);
+        font-size: 0.78rem;
+        flex-wrap: wrap;
+      }
+      .paginador button {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 0.3rem 0.65rem;
+        cursor: pointer;
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        transition: all 0.15s;
+        min-width: 32px;
+      }
+      .paginador button:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .paginador button.activo {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+      }
+      .paginador button:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+      .pag-info {
+        color: var(--muted);
+        font-size: 0.72rem;
+        margin-left: 0.5rem;
+      }
+      .pag-dots {
+        color: var(--muted);
+        padding: 0 0.2rem;
+      }
+      ::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 99px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">RJ</div>
+      <div>
+        <h1>Consulta Rama Judicial <span>/ Extractor masivo</span></h1>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <h2>// Configuración</h2>
+          <div class="field">
+            <label>TIPO DE CONSULTA</label>
+            <div class="radio-group" id="tipoGroup">
+              <label
+                class="radio-btn active"
+                onclick="setTipo('radicado', this)"
+              >
+                <input type="radio" name="tipo" value="radicado" checked /> #
+                Radicado
+              </label>
+              <label class="radio-btn" onclick="setTipo('nombre', this)">
+                <input type="radio" name="tipo" value="nombre" /> @ Nombre
+              </label>
+            </div>
+          </div>
+          <div class="field" id="campoTipoPersona" style="display: none">
+            <label>TIPO DE PERSONA</label>
+            <select id="tipoPersona">
+              <option value="nat">Natural</option>
+              <option value="jur">Jurídica</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>SOLO ACTIVOS</label>
+            <select id="soloActivos">
+              <option value="false">No (todos)</option>
+              <option value="true">Sí</option>
+            </select>
+          </div>
+          <div class="field">
+            <label id="lblTerminos">RADICADOS (uno por línea)</label>
+            <textarea
+              id="terminos"
+              placeholder="11001010200020110163400&#10;68001230000019980084101&#10;..."
+            ></textarea>
+            <div class="hint" id="hintCount">0 términos ingresados</div>
+          </div>
+          <button
+            class="btn btn-primary"
+            id="btnConsultar"
+            onclick="iniciarConsulta()"
+          >
+            ▶ Iniciar consulta
+          </button>
+          <button class="btn btn-danger" id="btnDetener" onclick="detener()">
+            ■ Detener
+          </button>
+          <button
+            class="btn btn-success"
+            id="btnExcel"
+            onclick="exportarExcel()"
+          >
+            ↓ Descargar Excel
+          </button>
+          <div class="progress-wrap" id="progressWrap">
+            <div class="progress-bar-bg">
+              <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="progress-text" id="progressText">0 / 0</div>
+          </div>
+          <div class="log-wrap" id="logWrap"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-val blue" id="statTotal">0</div>
+            <div class="stat-lbl">Consultas</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val green" id="statProcesos">0</div>
+            <div class="stat-lbl">Procesos</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val yellow" id="statPublicos">0</div>
+            <div class="stat-lbl">Públicos</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val red" id="statErrores">0</div>
+            <div class="stat-lbl">Errores</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">
+            <h2>// Resultados</h2>
+            <span class="chip" id="chipCount">0 filas</span>
+          </div>
+          <div class="tbl-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Radicado</th>
+                  <th>ID Proceso</th>
+                  <th>ID Conexión</th>
+                  <th>Fecha Proceso</th>
+                  <th>Última Actuación</th>
+                  <th>Despacho</th>
+                  <th>Departamento</th>
+                  <th>Sujetos Procesales</th>
+                  <th>Privado</th>
+                </tr>
+              </thead>
+              <tbody id="tbody">
+                <tr>
+                  <td colspan="10">
+                    <div class="empty-state">
+                      <div class="icon">⚖</div>
+                      Ingresa los términos y presiona Iniciar
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="paginador" id="paginador"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const BASE_RAD =
+        "https://consultaprocesos.ramajudicial.gov.co:448/api/v2/Procesos/Consulta/NumeroRadicacion";
+      const BASE_NOM =
+        "https://consultaprocesos.ramajudicial.gov.co:448/api/v2/Procesos/Consulta/NombreRazonSocial";
+      const POR_PAG = 20;
+
+      let tipo = "radicado";
+      let parar = false;
+      let todosLosResultados = [];
+      let todasLasFilas = [];
+      let paginaActual = 1;
+      let filaNum = 0;
+
+      function setTipo(t, el) {
+        tipo = t;
+        document
+          .querySelectorAll(".radio-btn")
+          .forEach((b) => b.classList.remove("active"));
+        el.classList.add("active");
+        document.getElementById("campoTipoPersona").style.display =
+          t === "nombre" ? "block" : "none";
+        document.getElementById("lblTerminos").textContent =
+          t === "radicado"
+            ? "RADICADOS (uno por línea)"
+            : "NOMBRES (uno por línea)";
+        document.getElementById("terminos").placeholder =
+          t === "radicado"
+            ? "11001010200020110163400\n68001230000019980084101\n..."
+            : "DIGNA MARIA GUERRA PICON\nJUAN CARLOS PEREZ\n...";
+      }
+
+      document
+        .getElementById("terminos")
+        .addEventListener("input", function () {
+          const n = this.value
+            .split("\n")
+            .map((l) => l.trim())
+            .filter((l) => l).length;
+          document.getElementById("hintCount").textContent =
+            `${n} término${n !== 1 ? "s" : ""} ingresado${n !== 1 ? "s" : ""}`;
+        });
+
+      function log(msg, t = "info") {
+        const w = document.getElementById("logWrap");
+        w.style.display = "block";
+        const d = document.createElement("div");
+        d.className = `log-entry log-${t}`;
+        d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+        w.appendChild(d);
+        w.scrollTop = w.scrollHeight;
+      }
+
+      function updateStats() {
+        document.getElementById("statTotal").textContent =
+          todosLosResultados.length;
+        document.getElementById("statProcesos").textContent =
+          todosLosResultados.reduce((a, r) => a + r.procesos, 0);
+        document.getElementById("statPublicos").textContent =
+          todosLosResultados.reduce((a, r) => a + r.publicos, 0);
+        document.getElementById("statErrores").textContent =
+          todosLosResultados.filter((r) => r.error).length;
+      }
+
+      function renderPagina(pag) {
+        paginaActual = pag;
+        const tbody = document.getElementById("tbody");
+        tbody.innerHTML = "";
+        const ini = (pag - 1) * POR_PAG;
+        todasLasFilas.slice(ini, ini + POR_PAG).forEach((html) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = html;
+          tbody.appendChild(tr);
+        });
+        renderPaginador();
+        document.querySelector(".tbl-scroll").scrollTop = 0;
+      }
+
+      function renderPaginador() {
+        const total = Math.ceil(todasLasFilas.length / POR_PAG);
+        const p = document.getElementById("paginador");
+        if (total <= 1) {
+          p.innerHTML = "";
+          return;
+        }
+
+        let h = `<button onclick="renderPagina(${paginaActual - 1})" ${paginaActual === 1 ? "disabled" : ""}>‹ Ant</button>`;
+        for (let i = 1; i <= total; i++) {
+          if (i === 1 || i === total || Math.abs(i - paginaActual) <= 2) {
+            h += `<button class="${i === paginaActual ? "activo" : ""}" onclick="renderPagina(${i})">${i}</button>`;
+          } else if (Math.abs(i - paginaActual) === 3) {
+            h += `<span class="pag-dots">…</span>`;
+          }
+        }
+        h += `<button onclick="renderPagina(${paginaActual + 1})" ${paginaActual === total ? "disabled" : ""}>Sig ›</button>`;
+        h += `<span class="pag-info">Pág. ${paginaActual} / ${total} &nbsp;·&nbsp; ${todasLasFilas.length} registros</span>`;
+        p.innerHTML = h;
+      }
+
+      function addRows(termino, procesos) {
+        procesos.forEach((p) => {
+          filaNum++;
+          const fp = p.fechaProceso ? p.fechaProceso.split("T")[0] : "—";
+          const fu = p.fechaUltimaActuacion
+            ? p.fechaUltimaActuacion.split("T")[0]
+            : "—";
+          todasLasFilas.push(`
+      <td style="font-family:var(--mono);color:var(--muted);white-space:nowrap">${filaNum}</td>
+      <td style="font-family:var(--mono);font-size:.72rem;word-break:break-all;min-width:170px">${p.llaveProceso || termino}</td>
+      <td style="font-family:var(--mono);white-space:nowrap">${p.idProceso ?? "—"}</td>
+      <td style="font-family:var(--mono);white-space:nowrap">${p.idConexion ?? "—"}</td>
+      <td style="font-family:var(--mono);white-space:nowrap">${fp}</td>
+      <td style="font-family:var(--mono);white-space:nowrap">${fu}</td>
+      <td style="max-width:220px;font-size:.75rem">${p.despacho || "—"}</td>
+      <td><span class="badge badge-blue">${p.departamento || "—"}</span></td>
+      <td style="font-size:.73rem;max-width:280px">${p.sujetosProcesales || "—"}</td>
+      <td><span class="badge ${p.esPrivado ? "badge-red" : "badge-green"}">${p.esPrivado ? "Sí" : "No"}</span></td>
+    `);
+        });
+        document.getElementById("chipCount").textContent = `${filaNum} filas`;
+        renderPagina(paginaActual);
+      }
+
+      async function iniciarConsulta() {
+        const raw = document.getElementById("terminos").value.trim();
+        if (!raw) {
+          alert("Ingresa al menos un término");
+          return;
+        }
+        const terminos = [
+          ...new Set(
+            raw
+              .split("\n")
+              .map((l) => l.trim())
+              .filter((l) => l),
+          ),
+        ];
+        if (!terminos.length) return;
+
+        parar = false;
+        todosLosResultados = [];
+        todasLasFilas = [];
+        paginaActual = 1;
+        filaNum = 0;
+        document.getElementById("tbody").innerHTML = "";
+        document.getElementById("paginador").innerHTML = "";
+        document.getElementById("logWrap").innerHTML = "";
+        document.getElementById("btnConsultar").disabled = true;
+        document.getElementById("btnDetener").style.display = "block";
+        document.getElementById("btnExcel").style.display = "none";
+        document.getElementById("progressWrap").style.display = "block";
+        updateStats();
+
+        const soloActivos = document.getElementById("soloActivos").value;
+        const tipoPersona = document.getElementById("tipoPersona").value;
+        let ok = 0,
+          errores = 0;
+
+        for (let i = 0; i < terminos.length; i++) {
+          if (parar) {
+            log("Consulta detenida.", "err");
+            break;
+          }
+          const termino = terminos[i];
+          const pct = Math.round(((i + 1) / terminos.length) * 100);
+          document.getElementById("progressBar").style.width = pct + "%";
+          document.getElementById("progressText").textContent =
+            `${i + 1} / ${terminos.length} — ${pct}%`;
+
+          try {
+            let procesos = [],
+              pagina = 1,
+              totalPags = 1;
+            do {
+              if (parar) break;
+              const url =
+                tipo === "radicado"
+                  ? `${BASE_RAD}?numero=${encodeURIComponent(termino)}&SoloActivos=${soloActivos}&pagina=${pagina}`
+                  : `${BASE_NOM}?nombre=${encodeURIComponent(termino)}&tipoPersona=${tipoPersona}&SoloActivos=${soloActivos}&codificacionDespacho=&pagina=${pagina}`;
+              const res = await fetch(url);
+              if (!res.ok) throw new Error(`HTTP ${res.status}`);
+              const data = await res.json();
+              procesos = procesos.concat(data.procesos || []);
+              if (data.paginacion)
+                totalPags = data.paginacion.cantidadPaginas || 1;
+              pagina++;
+              if (pagina <= totalPags)
+                await new Promise((r) => setTimeout(r, 300));
+            } while (pagina <= totalPags);
+
+            const pubs = procesos.filter((p) => !p.esPrivado).length;
+            todosLosResultados.push({
+              termino,
+              procesos: procesos.length,
+              publicos: pubs,
+              error: false,
+              data: procesos,
+            });
+            addRows(termino, procesos);
+            log(
+              `✓ ${termino} → ${procesos.length} proceso(s) en ${totalPags} pág.`,
+              "ok",
+            );
+            ok++;
+          } catch (e) {
+            todosLosResultados.push({
+              termino,
+              procesos: 0,
+              publicos: 0,
+              error: true,
+              data: [],
+            });
+            log(`✗ ${termino} → ${e.message}`, "err");
+            errores++;
+          }
+
+          updateStats();
+          await new Promise((r) => setTimeout(r, 400));
+        }
+
+        document.getElementById("btnConsultar").disabled = false;
+        document.getElementById("btnDetener").style.display = "none";
+        if (filaNum > 0) {
+          document.getElementById("btnExcel").style.display = "block";
+          log(
+            `Listo. ${ok} OK · ${errores} errores · ${filaNum} registros.`,
+            "ok",
+          );
+        }
+      }
+
+      function detener() {
+        parar = true;
+      }
+
+      function exportarExcel() {
+        const wb = XLSX.utils.book_new();
+        const rows = [
+          [
+            "#",
+            "Radicado",
+            "ID Proceso",
+            "ID Conexión",
+            "Fecha Proceso",
+            "Última Actuación",
+            "Despacho",
+            "Departamento",
+            "Sujetos Procesales",
+            "Privado",
+          ],
+        ];
+        let n = 1;
+        todosLosResultados.forEach((r) => {
+          r.data.forEach((p) => {
+            rows.push([
+              n++,
+              p.llaveProceso || r.termino,
+              p.idProceso ?? "",
+              p.idConexion ?? "",
+              p.fechaProceso ? p.fechaProceso.split("T")[0] : "",
+              p.fechaUltimaActuacion
+                ? p.fechaUltimaActuacion.split("T")[0]
+                : "",
+              p.despacho || "",
+              p.departamento || "",
+              p.sujetosProcesales || "",
+              p.esPrivado ? "Sí" : "No",
+            ]);
+          });
+        });
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = [5, 26, 14, 12, 16, 18, 52, 14, 70, 9].map((w) => ({
+          wch: w,
+        }));
+        XLSX.utils.book_append_sheet(wb, ws, "Procesos");
+
+        const tp = todosLosResultados.reduce((a, r) => a + r.procesos, 0);
+        const tpu = todosLosResultados.reduce((a, r) => a + r.publicos, 0);
+        const ws2 = XLSX.utils.aoa_to_sheet([
+          ["RESUMEN - CONSULTA RAMA JUDICIAL"],
+          [],
+          ["Términos consultados", todosLosResultados.length],
+          ["Total procesos", tp],
+          ["Procesos públicos", tpu],
+          ["Procesos privados", tp - tpu],
+          ["Errores", todosLosResultados.filter((r) => r.error).length],
+          [
+            "Tipo consulta",
+            tipo === "radicado"
+              ? "Número de Radicación"
+              : "Nombre / Razón Social",
+          ],
+          ["Fecha extracción", new Date().toLocaleString("es-CO")],
+          ["Fuente", "consultaprocesos.ramajudicial.gov.co"],
+        ]);
+        ws2["!cols"] = [{ wch: 30 }, { wch: 50 }];
+        XLSX.utils.book_append_sheet(wb, ws2, "Resumen");
+
+        XLSX.utils.writeFile(
+          wb,
+          `procesos_rama_judicial_${new Date().toISOString().split("T")[0]}.xlsx`,
+        );
+        log(`Excel descargado · ${filaNum} registros.`, "ok");
+      }
+    </script>
+  </body>
+</html>
